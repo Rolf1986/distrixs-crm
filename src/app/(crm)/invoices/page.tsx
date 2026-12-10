@@ -37,7 +37,16 @@ async function getCreditNotes() {
 async function getCustomers() {
   return prisma.customer.findMany({
     where: { status: "ACTIVE" },
-    select: { id: true, companyName: true, defaultPaymentTerm: true },
+    select: {
+      id: true,
+      companyName: true,
+      defaultPaymentTerm: true,
+      contacts: {
+        where: { isActive: true },
+        select: { id: true, firstName: true, lastName: true, isPrimary: true },
+        orderBy: [{ isPrimary: "desc" }, { firstName: "asc" }],
+      },
+    },
     orderBy: { companyName: "asc" },
   });
 }

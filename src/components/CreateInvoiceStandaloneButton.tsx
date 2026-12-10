@@ -6,8 +6,15 @@ import { Plus } from "lucide-react";
 import { CreateModal, FormField, inputClass } from "@/components/ui/CreateModal";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
 
+interface Contact {
+  id: string;
+  firstName: string;
+  lastName: string;
+  isPrimary: boolean;
+}
+
 interface Props {
-  customers: { id: string; companyName: string; defaultPaymentTerm?: string }[];
+  customers: { id: string; companyName: string; defaultPaymentTerm?: string; contacts?: Contact[] }[];
   deals: { id: string; dealNumber: string; title: string }[];
 }
 
@@ -17,16 +24,19 @@ export function CreateInvoiceStandaloneButton({ customers, deals }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [customerId, setCustomerId] = useState("");
+  const [contactId, setContactId] = useState("");
   const [dealId, setDealId] = useState("");
   const [paymentTerm, setPaymentTerm] = useState("DAYS_14");
 
-  function reset() { setCustomerId(""); setDealId(""); setPaymentTerm("DAYS_14"); setError(""); }
+  function reset() { setCustomerId(""); setContactId(""); setDealId(""); setPaymentTerm("DAYS_14"); setError(""); }
 
-  // Bij klantselectie: neem de standaardtermijn van de klantkaart over
+  // Bij klantselectie: standaardtermijn van de klantkaart + primair contact voorselecteren
   function selectCustomer(id: string) {
     setCustomerId(id);
-    const term = customers.find((c) => c.id === id)?.defaultPaymentTerm;
-    if (term) setPaymentTerm(term);
+    const cust = customers.find((c) => c.id === id);
+    if (cust?.defaultPaymentTerm) setPaymentTerm(cust.defaultPaymentTerm);
+    const contacts = cust?.contacts ?? [];
+    setContactId(contacts.find((c) => c.isPrimary)?.id ?? contacts[0]?.id ?? "");
   }
 
   async function handleSubmit() {
@@ -37,7 +47,7 @@ export function CreateInvoiceStandaloneButton({ customers, deals }: Props) {
       const res = await fetch("/api/invoices", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ customerId, dealId: dealId || undefined, paymentTerm }),
+        body: JSON.stringify({ customerId, contactId: contactId || undefined, dealId: dealId || undefined, paymentTerm }),
       });
       const data = await res.json();
       if (!res.ok) { setError(data.error ?? "Fout bij aanmaken"); return; }
@@ -48,6 +58,11 @@ export function CreateInvoiceStandaloneButton({ customers, deals }: Props) {
   }
 
   const customerOptions = customers.map((c) => ({ id: c.id, label: c.companyName }));
+  const contactOptions = (customers.find((c) => c.id === customerId)?.contacts ?? []).map((c) => ({
+    id: c.id,
+    label: `${c.firstName} ${c.lastName}`,
+    sub: c.isPrimary ? "primair contact" : undefined,
+  }));
   const dealOptions = deals.map((d) => ({ id: d.id, label: d.title, sub: d.dealNumber }));
 
   return (
@@ -69,6 +84,16 @@ export function CreateInvoiceStandaloneButton({ customers, deals }: Props) {
               placeholder="Zoek en selecteer klant…"
             />
           </FormField>
+          {customerId && contactOptions.length > 0 && (
+            <FormField label="Contactpersoon">
+              <SearchableSelect
+                options={contactOptions}
+                value={contactId}
+                onChange={setContactId}
+                placeholder="— Geen contactpersoon —"
+              />
+            </FormField>
+          )}
           <FormField label="Koppelen aan deal">
             <SearchableSelect
               options={dealOptions}

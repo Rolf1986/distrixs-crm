@@ -6,8 +6,22 @@ export async function POST(req: NextRequest) {
   const session = await getSession(req);
   if (!session?.user?.id) return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
 
-  const { customerId, dealId, paymentTerm, dueDate } = await req.json();
+  const { customerId, dealId, paymentTerm, dueDate, contactId } = await req.json();
   if (!customerId) return NextResponse.json({ error: "Klant verplicht" }, { status: 400 });
+
+  // Contactpersoon: gekozen contact (mits van deze klant), anders het primaire contact
+  let resolvedContactId: string | null = null;
+  if (typeof contactId === "string" && contactId) {
+    const contact = await prisma.customerContact.findUnique({ where: { id: contactId } });
+    if (contact && contact.customerId === customerId) resolvedContactId = contact.id;
+  }
+  if (!resolvedContactId) {
+    const primary = await prisma.customerContact.findFirst({
+      where: { customerId, isActive: true, isPrimary: true },
+      select: { id: true },
+    });
+    resolvedContactId = primary?.id ?? null;
+  }
 
   const year = new Date().getFullYear();
   // Concepten krijgen pas een definitief nummer bij het verzenden
@@ -49,6 +63,7 @@ export async function POST(req: NextRequest) {
     data: {
       invoiceNumber,
       customerId,
+      contactId: resolvedContactId,
       dealId: dealId || null,
       ourReference: dealOrderRef,
       status: "DRAFT",
