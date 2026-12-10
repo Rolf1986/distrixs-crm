@@ -14,7 +14,7 @@ Startpunt voor een nieuwe Claude-sessie. Lees dit vóór je iets wijzigt.
 
 ## Server & deploy
 - Hetzner VPS `root@46.225.76.147`, app in `/opt/distrixs-crm` (Docker Compose: app + db + nginx).
-- Deploy = commit lokaal op branch `claude/pensive-grothendieck-f4d8bd`, push, dan op de server **cherry-pick van de commit-hash** + `docker compose build app && docker compose up -d app`. Healthcheck: `curl http://127.0.0.1:3000/login` → 200.
+- Deploy = commit lokaal op branch `claude/pensive-grothendieck-f4d8bd`, push, dan op de server **cherry-pick van de commit-hash** + `docker compose build app && docker compose up -d app`. Healthcheck: `curl http://127.0.0.1:3000/login` → 200 **én extern via https** — als de app-container bij `up -d` een nieuw intern IP krijgt, blijft de oude nginx-container 502 geven; dan `docker compose restart nginx` (10-12-2026 gebeurd). Check extern dus altijd mee.
 - DB-toegang: `docker compose exec -T db psql -U distrixs -d distrixs_crm`.
 - **Schemawijzigingen**: `prisma/schema.prisma` aanpassen + dezelfde kolom met raw `ALTER TABLE` op de server-DB zetten (er wordt géén `prisma migrate` op de server gedraaid; `prisma generate` draait in de Docker-build). Lokale `tsc` toont daardoor vaak stale-Prisma-fouten — negeren, de serverbuild is de echte typecheck.
 - SSL: certbot met docker stop/start pre/post-hooks in `/etc/letsencrypt/renewal/crm.distrixs.nl.conf` (geldig tot 2026-11-01).
