@@ -443,9 +443,28 @@ model Deal {
   emails             Email[]
   recurringInvoices  RecurringInvoice[]
   shipments          Shipment[]
+  attachments        DealAttachment[]
 
   @@index([customerId])
   @@map("deals")
+}
+
+// Geüploade bestanden bij een deal (artwork, keystone-correcties, e.d.).
+// Inhoud staat in de database (bytea) zodat de nachtelijke pg_dump-backup ze meeneemt.
+model DealAttachment {
+  id        String   @id @default(cuid())
+  dealId    String   @map("deal_id")
+  fileName  String   @map("file_name")
+  mimeType  String   @map("mime_type")
+  sizeBytes Int      @map("size_bytes")
+  data      Bytes
+  createdBy String?  @map("created_by")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  deal Deal @relation(fields: [dealId], references: [id], onDelete: Cascade)
+
+  @@index([dealId])
+  @@map("deal_attachments")
 }
 
 model DealLine {

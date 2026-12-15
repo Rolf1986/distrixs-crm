@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { FileText, Receipt, ShoppingCart } from "lucide-react";
+import { DealAttachments } from "@/components/DealAttachments";
 import { formatCurrency, formatDate } from "@/lib/utils";
 
 const PO_STATUS_LABEL: Record<string, string> = {
@@ -57,11 +58,22 @@ export default async function DealFilesPage({
   const deal = await getDealDocuments(id);
   if (!deal) notFound();
 
+  const attachments = await prisma.dealAttachment.findMany({
+    where: { dealId: id },
+    select: { id: true, fileName: true, mimeType: true, sizeBytes: true, createdAt: true },
+    orderBy: { createdAt: "desc" },
+  });
+
   const totalDocs =
     deal.quotes.length + deal.invoices.length + deal.purchaseOrders.length;
 
   return (
     <div className="space-y-6">
+      <DealAttachments
+        dealId={id}
+        attachments={attachments.map((a) => ({ ...a, createdAt: a.createdAt.toISOString() }))}
+      />
+
       {totalDocs === 0 && (
         <div className="bg-white border border-slate-200 rounded-lg px-6 py-10 text-center text-slate-400 text-sm">
           Nog geen documenten beschikbaar voor deze deal
